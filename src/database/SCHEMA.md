@@ -6,16 +6,16 @@ Additive management migration `20261208020000_job_management.sql` adds `jobs.sch
 
 Migration: `20261207010000_core_schema.sql`. The eight application tables use UUID primary keys with PostgreSQL's built-in `gen_random_uuid()`, TIMESTAMPTZ timestamps and JSONB payload/metadata fields. No extensions or additional application tables are required. PostgreSQL remains the durable source of truth; delivery is at-least-once.
 
-| Table | Responsibility and key relationships |
-| --- | --- |
-| `jobs` | Original submission, client scope, workload type, current original-run status, JSONB payload/version, priority, schedule, positive attempt limit and lifecycle timestamps. |
-| `idempotency_records` | Client-scoped key, fingerprint and original job. Composite FK enforces the same client scope as the job. Multiple keys may reference a job. |
-| `outbox_events` | Job event and JSONB payload, publishing state, attempt count, next retry time, lease owner/expiry, last error and publication time. |
-| `execution_attempts` | Original or replay run, run-scoped attempt number, worker/queue/BullMQ identity, outcome/error details, duration, JSONB metadata and timestamps. |
-| `job_operations` | Original or replay run's side-effect identity, provider key/fingerprint, ownership lease, fencing generation, provider reference/result metadata and error. |
-| `dlq_entries` | Job/run, final attempt, failure summary, attempt total, disposition and resolution timestamps. Multiple entries can reference an attempt; historical entries are retained. |
-| `job_replays` | Original job, source DLQ entry, optional unique scheduling outbox event, requester/reason, separate status, finite positive attempt limit and timestamps. Multiple replays may reference one DLQ entry. |
-| `job_status_history` | Original job's status changes, nullable initial status, source/reason and optional same-run attempt/replay context. Mutation guard rejects UPDATE, DELETE and TRUNCATE. |
+| Table                 | Responsibility and key relationships                                                                                                                                                                    |
+
+| `jobs`                | Original submission, client scope, workload type, current original-run status, JSONB payload/version, priority, schedule, positive attempt limit and lifecycle timestamps.                              |
+| `idempotency_records` | Client-scoped key, fingerprint and original job. Composite FK enforces the same client scope as the job. Multiple keys may reference a job.                                                             |
+| `outbox_events`       | Job event and JSONB payload, publishing state, attempt count, next retry time, lease owner/expiry, last error and publication time.                                                                     |
+| `execution_attempts`  | Original or replay run, run-scoped attempt number, worker/queue/BullMQ identity, outcome/error details, duration, JSONB metadata and timestamps.                                                        |
+| `job_operations`      | Original or replay run's side-effect identity, provider key/fingerprint, ownership lease, fencing generation, provider reference/result metadata and error.                                             |
+| `dlq_entries`         | Job/run, final attempt, failure summary, attempt total, disposition and resolution timestamps. Multiple entries can reference an attempt; historical entries are retained.                              |
+| `job_replays`         | Original job, source DLQ entry, optional unique scheduling outbox event, requester/reason, separate status, finite positive attempt limit and timestamps. Multiple replays may reference one DLQ entry. |
+| `job_status_history`  | Original job's status changes, nullable initial status, source/reason and optional same-run attempt/replay context. Mutation guard rejects UPDATE, DELETE and TRUNCATE.                                 |
 
 ## Status vocabularies
 

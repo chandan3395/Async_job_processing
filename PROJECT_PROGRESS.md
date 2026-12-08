@@ -8,7 +8,7 @@ The user requested completion of remaining work, then explicitly deferred deploy
 - Added an additive third migration with job_operations.next_attempt_at. Failure persistence now records a durable jittered backoff/provider deadline; claims defer without consuming an attempt until eligible. Tests cover original/replay runs, ordinary backoff, eligibility after expiry and clearing the deadline on success.
 - Added verified PostgreSQL TLS and optional CA-file support for PostgreSQL/Redis. Verification remains mandatory and minimum TLS version is 1.2. Local certificate directory is excluded from Git and Docker build contexts. Configuration tests do not constitute a remote TLS handshake test.
 - Added docs/DEPLOYMENT.md with configuration, provider contract, release sequence and explicit hold. The bundled Compose overlay remains a local-infrastructure configuration.
-- Clean installation, full regression tests, audit and local commit preparation are in progress. Tests use disposable databases; the third migration has not been applied to the main application database.
+- Final verification: `npm test` passed 36 tests across 7 suites. The full integration command (`POSTGRES_PORT=15432 REDIS_PORT=16379 node --env-file=.env.example --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch=**/*.integration.js`) passed 43 tests across 7 suites. `npm audit` reported zero vulnerabilities. `git check-ignore` confirmed `.env` and local certificates are excluded. Tests use disposable databases; the third migration has not been applied to the main application database. Existing local commit `69204cd` was observed; no remote push or deployment was performed.
 
 ## Reliability follow-up — 2026-12-08
 
