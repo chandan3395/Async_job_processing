@@ -1,0 +1,52 @@
+x-runtime: &runtime
+  build: .
+  image: async-job-engine:local
+  init: true
+  env_file:
+    - path: .env.example
+    - path: .env
+      required: false
+  environment:
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: 5432
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
+    PORT: 3000
+  stop_grace_period: 35s
+
+x-process: &process
+  <<: *runtime
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  migrate:
+    <<: *runtime
+    command: ["node", "src/database/migrate-cli.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  api:
+    <<: *process
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    command: ["node", "src/api/server.js"]
+  publisher:
+    <<: *process
+    command: ["node", "src/publisher/index.js"]
+  email-worker:
+    <<: *process
+    command: ["node", "src/workers/email.js"]
+    volumes:
+      - artifacts:/app/var/artifacts
+  report-worker:
+    <<: *process
+    command: ["node", "src/workers/report.js"]
+    volumes:
+      - artifacts:/app/var/artifacts
+  webhook-worker:
+    <<: *process
+    command: ["node", "src/workers/webhook.js"]
+volumes:
+  artifacts:

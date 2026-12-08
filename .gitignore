@@ -1,0 +1,12 @@
+node_modules/
+var/
+certs/
+.env
+.env.*
+!.env.example
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

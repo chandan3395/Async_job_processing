@@ -1,0 +1,132 @@
+# Async Job Processing & Notification Engine
+
+A backend-only service for asynchronous email, CSV report and webhook jobs. Includes durable acceptance, transactional outbox, three BullMQ queues, independent workers, retries, operation leases/fencing, DLQ/replay, scheduling and recovery tooling.
+
+Node.js 24+, JavaScript ES Modules, Express, PostgreSQL, Redis, BullMQ, Jest and Docker Compose. PostgreSQL owns durable records; Redis owns operational queue state. Processing is at least once.
+
+## Local setup
+
+Run `npm ci`, copy `.env.example` to an ignored `.env`, and adjust the configuration. This workspace uses `POSTGRES_PORT=15432` and `REDIS_PORT=16379` because default ports were unavailable. Example credentials are local placeholders; changing Compose variables does not change credentials in an existing PostgreSQL volume.
+
+```sh
+docker compose up -d --wait
+npm run db:migrate
+npm start
+```
+
+Start each independently in another terminal:
+
+```sh
+npm run start:publisher
+npm run start:worker:email
+npm run start:worker:report
+npm run start:worker:webhook
+```
+
+All five processes stay running. API startup and durable acceptance do not require Redis. `/health/live` (also `/health`) checks liveness; `/health/ready` checks PostgreSQL. Migrations run explicitly, never on API startup.
+
+Without creating `.env`, use Node's `--env-file=.env.example` flag with the corresponding entry point. Existing environment variables override values from that file. For example in PowerShell:
+
+```powershell
+$env:POSTGRES_PORT='15432'
+$env:REDIS_PORT='16379'
+node --env-file=.env.example src/database/migrate-cli.js
+node --env-file=.env.example src/api/server.js
+```
+
+## Full Docker deployment
+
+```sh
+docker compose -f compose.yaml -f compose.app.yaml up --build -d
+```
+
+The overlay builds one image, applies migrations, then starts API, publisher and three workers. Container connections use internal ports 5432/6379 regardless of host mappings. The API binds localhost on `${PORT:-3000}`. Artifacts use a named volume; the image runs as the Node user.
+
+```sh
+docker compose -f compose.yaml -f compose.app.yaml logs -f api publisher email-worker
+docker compose -f compose.yaml -f compose.app.yaml stop api publisher email-worker report-worker webhook-worker
+```
+
+This stops application processes and preserves infrastructure/data. `docker compose down` stops infrastructure without deleting named volumes.
+
+## Submit a job
+
+POST `/api/v1/jobs`, with `Content-Type: application/json`, `X-Client-ID: demo`, and `Idempotency-Key: first-email`:
+
+```json
+{"type":"email","payload":{"to":"person@example.test","subject":"Hello","text":"Demo"}}
+```
+
+Returns 202 and a jobId. Repeat the same key/body for 200 with the existing job; change the body for 409. GET `/api/v1/jobs/<jobId>` with the same X-Client-ID to inspect status.
+
+Default email mode is **local simulation**: writes `var/artifacts/run-<id>.email.json`, sends no email. Reports write CSV. Webhooks require configured destinations. HTTP email mode requires a configured JSON gateway. See [API contracts](docs/API.md) and [OpenAPI](docs/openapi.json).
+
+## Layout
+
+| Directory | Responsibility |
+| --- | --- |
+| `src/api` | Routes and API process lifecycle |
+| `src/database` | Pool, transactions, migrations, health and cleanup |
+| `src/queue` | Redis manager, three queues and shutdown |
+| `src/publisher` | Leased outbox and explicit reconciliation |
+| `src/workers` | Independent entry points, execution attempts and fenced operations |
+| `src/modules/jobs` | Submission, idempotency, scheduling, DLQ and replay |
+| `src/modules/email`, `report`, `webhook` | Workload processors |
+| `src/shared` | Configuration, provider HTTP protections, artifacts and cleanup |
+| `tests` | Unit/API, database, Redis, pipeline and worker-crash tests |
+| `scripts` | Repeatable local benchmark |
+| `docs` | API, architecture, recovery and measured results |
+
+See [architecture](docs/ARCHITECTURE.md), [schema](src/database/SCHEMA.md), [progress](PROJECT_PROGRESS.md) and [checkpoint](IMPLEMENTATION_PLAN.md).
+
+## Configuration
+
+`.env.example` lists every variable. Pools are lazy and per process. Redis producer requests have finite retries; workers use unlimited connection retries with no restrictive command timeout. Queue objects close before shared connections.
+
+| Settings | Defaults / behavior |
+| --- | --- |
+| `JOB_MAX_ATTEMPTS`, `JOB_BACKOFF_MS` | 3 attempts, exponential 1000 ms base with 50% jitter |
+| `QUEUE_PREFIX` | `bull`; use distinct prefixes for isolated deployments/tests |
+| Completed/failed retention | 1/7 days, each capped at 10000 records |
+| Outbox lease/publish timeout/poll | 30000/5000/500 ms |
+| `OUTBOX_SHUTDOWN_MS` | 30000 ms; bounded drain, then publishing-lease recovery |
+| Operation lease/provider timeout | 30000/10000 ms |
+| Email/report/webhook concurrency | 5/1/5 |
+| Per-type rate limits | 10 starts per 1000 ms, shared across queue workers |
+| Worker lock/stalled interval/shutdown | 30000 ms each |
+| Backpressure | 10000 pending jobs per type or 1-hour oldest queued/retrying job |
+| Replay limits | 5 lifetime runs, at most 10 attempts per replay |
+| `EMAIL_MODE` | `local` simulation or `http` |
+| `EMAIL_HTTP_URL`, `EMAIL_HTTP_TOKEN` | JSON gateway and optional bearer credential |
+| `WEBHOOK_ALLOWED_ORIGINS` | Exact comma-separated destination origins |
+| `ALLOW_PRIVATE_PROVIDER_URLS` | false; development-only local HTTP opt-in |
+| `ARTIFACT_DIRECTORY` | `var/artifacts`, ignored by Git |
+
+Redis Compose enables AOF/everysec/noeviction, with unauthenticated localhost bindings. Remote clients support `POSTGRES_TLS=true` and `REDIS_TLS=true`, with certificate verification and minimum TLS 1.2. Optional `POSTGRES_TLS_CA_FILE` / `REDIS_TLS_CA_FILE` specify PEM CA files; paths must exist inside the process/container. These flags do not enable TLS on Compose servers. Keep local certificates under ignored `certs/`. No API authentication exists: X-Client-ID is a scope, not identity verification. Use a controlled environment. See [deployment handoff](docs/DEPLOYMENT.md).
+
+## Validation and operations
+
+```sh
+npm test
+npm run test:db
+npm run test:redis
+npm run test:queues
+npm run test:integration
+npm run db:check
+npm run redis:check
+npm run health:check
+npm run db:cleanup
+npm run jobs:reconcile
+npm run jobs:reconcile -- --apply
+npm run benchmark
+```
+
+Unit tests need no external services; provider tests create local HTTP servers. Integration tests require PostgreSQL with CREATEDB permission and Redis. They create disposable databases/unique Redis prefixes and remove their own fixtures. The crash test kills only its own child worker. Tests send no actual email or external provider requests. Jest's ESM warning is expected.
+
+`health:check` independently reports dependencies, queue counts and worker heartbeats. `db:cleanup` removes at most 1000 expired idempotency keys. Reconciliation is bounded/manual: dry-run first and read the architecture notes. Histories are never purged automatically.
+
+`benchmark` runs 100 jobs per sample using a simulated 5 ms provider and worker concurrency 1 versus 5. It writes [measured results](docs/BENCHMARK_RESULTS.json); this is not production capacity.
+
+Migrations use filename/checksum tracking, advisory locking and a transaction. Repeated runs skip applied files. No destructive rollback exists; add migrations instead of editing applied ones.
+
+CI runs Node 24 tests with Compose on GitHub Actions; no remote CI execution is implied by local validation. No formatter/linter is installed. Patched `glob` and `minimatch` overrides address Jest's transitive audit findings; keep these pins until upstream Jest resolves patched versions, and rerun tests/coverage when changing them. See progress for actual audit results.

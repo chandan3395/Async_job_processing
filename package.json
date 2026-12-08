@@ -1,0 +1,46 @@
+{
+  "name": "async-job-processing-notification-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reusable asynchronous job-processing and notification service",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/api/server.js",
+    "dev": "node --watch --env-file-if-exists=.env src/api/server.js",
+    "start:publisher": "node --env-file-if-exists=.env src/publisher/index.js",
+    "start:worker:email": "node --env-file-if-exists=.env src/workers/email.js",
+    "start:worker:report": "node --env-file-if-exists=.env src/workers/report.js",
+    "start:worker:webhook": "node --env-file-if-exists=.env src/workers/webhook.js",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "db:check": "node --env-file-if-exists=.env src/database/check.js",
+    "redis:check": "node --env-file-if-exists=.env src/queue/redis-check.js",
+    "test:redis": "node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch=**/redis.integration.js",
+    "db:migrate": "node --env-file-if-exists=.env src/database/migrate-cli.js",
+    "test:db": "node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch=**/database.integration.js --testMatch=**/schema.integration.js --testMatch=**/jobs.integration.js",
+    "test:queues": "node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch=**/queues.integration.js",
+    "test:integration": "node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch=**/*.integration.js",
+    "health:check": "node --env-file-if-exists=.env src/shared/health-check.js",
+    "jobs:reconcile": "node --env-file-if-exists=.env src/publisher/reconcile-cli.js",
+    "benchmark": "node --env-file-if-exists=.env scripts/benchmark.js",
+    "db:cleanup": "node --env-file-if-exists=.env src/database/cleanup.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "bullmq": "^6.7.13",
+    "express": "^5.3.0",
+    "ioredis": "^6.1.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2"
+  },
+  "overrides": {
+    "glob": "15.0.2",
+    "minimatch": "11.0.11"
+  }
+}

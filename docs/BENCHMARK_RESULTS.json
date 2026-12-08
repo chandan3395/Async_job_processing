@@ -1,0 +1,27 @@
+{
+  "measuredAt": "2026-12-08T02:59:15.767Z",
+  "node": "v24.13.0",
+  "platform": "win32",
+  "logicalCpus": 16,
+  "workload": "100 email jobs per run; local HTTP API, Docker PostgreSQL/Redis, simulated 5ms provider; no actual delivery; single publisher; includes submission and durable writes; not production capacity",
+  "results": [
+    {
+      "jobs": 100,
+      "submissionConcurrency": 10,
+      "workerConcurrency": 1,
+      "acceptanceMs": 1374,
+      "acceptanceP95Ms": 243,
+      "endToEndMs": 5549,
+      "completedPerSecond": 18.02
+    },
+    {
+      "jobs": 100,
+      "submissionConcurrency": 10,
+      "workerConcurrency": 5,
+      "acceptanceMs": 1285,
+      "acceptanceP95Ms": 164,
+      "endToEndMs": 2456,
+      "completedPerSecond": 40.71
+    }
+  ]
+}

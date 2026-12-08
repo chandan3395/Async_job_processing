@@ -1,0 +1,17 @@
+name: Test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: docker compose up -d --wait
+      - run: npm test
+      - run: node --env-file=.env.example --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch='**/*.integration.js'
+      - if: always()
+        run: docker compose down
