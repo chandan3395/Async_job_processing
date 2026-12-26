@@ -59,7 +59,7 @@ POST `/api/v1/jobs`, with `Content-Type: application/json`, `X-Client-ID: demo`,
 
 Returns 202 and a jobId. Repeat the same key/body for 200 with the existing job; change the body for 409. GET `/api/v1/jobs/<jobId>` with the same X-Client-ID to inspect status.
 
-Default email mode is **local simulation**: writes `var/artifacts/run-<id>.email.json`, sends no email. Reports write CSV. Webhooks require configured destinations. HTTP email mode requires a configured JSON gateway. See [API contracts](docs/API.md) and [OpenAPI](docs/openapi.json).
+Default email mode is **local simulation**: writes `var/artifacts/run-<id>.email.json`, sends no email. Reports write CSV. Webhooks require configured destinations. HTTP email mode requires a configured JSON gateway. For Resend, set `EMAIL_MODE=resend`, `RESEND_API_KEY` and `EMAIL_FROM` in your local environment. Use a verified sender for production. Resend retains idempotency keys for 24 hours, so retries outside that window can send duplicates. See [API contracts](docs/API.md) and [OpenAPI](docs/openapi.json).
 
 ## Layout
 
@@ -96,7 +96,8 @@ See [architecture](docs/ARCHITECTURE.md), [schema](src/database/SCHEMA.md), [pro
 | Worker lock/stalled interval/shutdown | 30000 ms each |
 | Backpressure | 10000 pending jobs per type or 1-hour oldest queued/retrying job |
 | Replay limits | 5 lifetime runs, at most 10 attempts per replay |
-| `EMAIL_MODE` | `local` simulation or `http` |
+| `EMAIL_MODE` | `local` simulation, `http` gateway or `resend` |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Resend credential and verified sender |
 | `EMAIL_HTTP_URL`, `EMAIL_HTTP_TOKEN` | JSON gateway and optional bearer credential |
 | `WEBHOOK_ALLOWED_ORIGINS` | Exact comma-separated destination origins |
 | `ALLOW_PRIVATE_PROVIDER_URLS` | false; development-only local HTTP opt-in |

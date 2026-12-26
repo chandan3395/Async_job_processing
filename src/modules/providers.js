@@ -8,7 +8,7 @@ export function createAdapter(type, env = process.env) {
   const processor = { email, report, webhook }[type];
   if (!processor) throw new Error('Unsupported workload');
   const mode = type === 'email' ? env.EMAIL_MODE || 'local' : type === 'webhook' ? 'http' : 'local';
-  if (!['local', 'http'].includes(mode)) throw new Error('EMAIL_MODE must be local or http');
+  if (!(type === 'email' ? ['local', 'http', 'resend'] : ['local', 'http']).includes(mode)) throw new Error('EMAIL_MODE must be local, http or resend');
   return { provider: `${type}-${mode}`, timeoutMs: integer(env, 'PROVIDER_TIMEOUT_MS', 10000),
     execute(payload, { key, signal }) {
       if (signal.aborted) throw new Error('Operation aborted');

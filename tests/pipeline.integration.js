@@ -99,6 +99,7 @@ test('overlapping workers respect leases and stale owners cannot finish after a 
   expect(await execution.renew(first)).toBe(false);
   expect(await execution.finish(first, { result: { reference: 'stale' } })).toEqual({ stale: true });
   await execution.finish(second, { result: { reference: 'current' } });
+  expect((await database.query('SELECT provider_reference FROM job_operations WHERE id=$1', [second.operation.id])).rows[0].provider_reference).toBe('current');
   expect((await jobs.get('test', job.jobId)).status).toBe('completed');
   expect((await database.query('SELECT status FROM execution_attempts WHERE job_id=$1 ORDER BY attempt_number', [job.jobId])).rows).toEqual([{ status: 'failed' }, { status: 'succeeded' }]);
 });

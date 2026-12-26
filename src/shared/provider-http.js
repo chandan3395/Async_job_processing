@@ -20,7 +20,7 @@ export function publicAddress(address) {
   return isIP(address) === 4 ? !blocked.check(address) : isIP(address) === 6 && globalV6.check(address, 'ipv6') && !blockedV6.check(address, 'ipv6');
 }
 
-export async function postJson(urlString, body, { key, signal, env = process.env, webhook = false } = {}) {
+export async function postJson(urlString, body, { key, signal, env = process.env, webhook = false, authorization, responseFormat } = {}) {
   const url = new URL(urlString);
   if (url.username || url.password || !['https:', 'http:'].includes(url.protocol)) throw new ProcessingError('Invalid provider URL', { permanent: true });
   const allowPrivate = env.ALLOW_PRIVATE_PROVIDER_URLS === 'true' && env.NODE_ENV !== 'production';
@@ -49,17 +49,37 @@ export async function postJson(urlString, body, { key, signal, env = process.env
       // Pin the validated address to prevent DNS rebinding. Never follow redirects.
       lookup: (_host, options, callback) => options.all ? callback(null, [pinned]) : callback(null, pinned.address, pinned.family),
       headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload), 'Idempotency-Key': key,
-        ...(!webhook && env.EMAIL_HTTP_TOKEN ? { Authorization: `Bearer ${env.EMAIL_HTTP_TOKEN}` } : {}) },
+        ...(!webhook && (authorization || env.EMAIL_HTTP_TOKEN) ? { Authorization: `Bearer ${authorization || env.EMAIL_HTTP_TOKEN}` } : {}) },
     }, (res) => {
       let bytes = 0;
-      res.on('data', (chunk) => { bytes += chunk.length; if (bytes > 65536) res.destroy(new Error('Provider response too large')); });
+      const chunks = [];
+      res.on('data', (chunk) => {
+        bytes += chunk.length;
+        if (bytes > 65536) res.destroy(new Error('Provider response too large'));
+        else if (responseFormat === 'resend') chunks.push(chunk);
+      });
       res.on('error', reject);
-      res.on('end', () => resolveResponse({ status: res.statusCode, retryAfter: res.headers['retry-after'] }));
+      res.on('end', () => {
+        let data;
+        if (responseFormat === 'resend') {
+          try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { /* Invalid response handled below. */ }
+        }
+        resolveResponse({ status: res.statusCode, retryAfter: res.headers['retry-after'], data });
+      });
     });
     request.on('error', reject); request.end(payload);
   });
-  if (response.status >= 200 && response.status < 300) return { reference: key, metadata: { httpStatus: response.status } };
+  if (response.status >= 200 && response.status < 300) {
+    if (responseFormat === 'resend' && (typeof response.data?.id !== 'string' || !response.data.id.trim())) {
+      throw new ProcessingError('Invalid Resend response', { code: 'INVALID_PROVIDER_RESPONSE' });
+    }
+    return { reference: responseFormat === 'resend' ? response.data.id : key, metadata: { httpStatus: response.status } };
+  }
   const retryAfterMs = response.retryAfter ? Math.min(3600000, Math.max(0, /^\d+$/.test(response.retryAfter) ? Number(response.retryAfter) * 1000 : Date.parse(response.retryAfter) - Date.now()) || 0) : 0;
+  const name = responseFormat === 'resend' ? response.data?.name : undefined;
+  if (name === 'concurrent_idempotent_requests' || name === 'invalid_idempotent_request') {
+    throw new ProcessingError('Resend idempotency conflict', { permanent: name === 'invalid_idempotent_request', code: name, retryAfterMs });
+  }
   throw new ProcessingError(`Provider returned HTTP ${response.status}`, { permanent: response.status < 500 && ![408, 425, 429].includes(response.status), code: `HTTP_${response.status}`, retryAfterMs });
 }
 

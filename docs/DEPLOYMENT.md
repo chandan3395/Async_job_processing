@@ -9,7 +9,7 @@ Use an ignored `.env` file or environment variables. Never commit credentials. O
 - Repository: set the intended Git remote URL when ready to push.
 - PostgreSQL: host, port, database, user, password; enable POSTGRES_TLS for a TLS-enabled server. Set POSTGRES_TLS_CA_FILE if a private CA is required.
 - Redis: host, port, database, username/password when required; enable REDIS_TLS for a TLS endpoint. Optional REDIS_TLS_CA_FILE supports private CAs.
-- Email: EMAIL_MODE=http, EMAIL_HTTP_URL, optional EMAIL_HTTP_TOKEN. The gateway must accept `{to,subject,text}` and Idempotency-Key; this is not a vendor-specific email API adapter. Keep local mode until that contract is confirmed.
+- Email: use EMAIL_MODE=resend with RESEND_API_KEY and EMAIL_FROM. The example sender onboarding@resend.dev is for testing with Resend's recipient restrictions. Use a verified domain for production. Resend retains idempotency keys for 24 hours, and later retries can duplicate delivery. Alternatively use EMAIL_MODE=http with EMAIL_HTTP_URL and optional EMAIL_HTTP_TOKEN, or EMAIL_MODE=local for simulation.
 - Webhooks: exact WEBHOOK_ALLOWED_ORIGINS and an explicitly approved test destination. Receivers must implement the idempotency header to suppress duplicate effects.
 - Set NODE_ENV=production for remote operation. Private HTTP provider exceptions are disabled in production. The unauthenticated API is intended for a private/controlled environment.
 
