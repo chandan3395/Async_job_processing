@@ -4,8 +4,9 @@ import { validateSubmission, text, uuid } from '../modules/jobs/validation.js';
 import { AppError } from '../shared/errors.js';
 import { checkDatabase } from '../database/health.js';
 import { createManagement } from '../modules/jobs/management.js';
+import { createMonitoring } from '../modules/jobs/monitoring.js';
 
-export function createApp({ jobs = createJobService(), management = createManagement(), databaseHealth = checkDatabase } = {}) {
+export function createApp({ jobs = createJobService(), management = createManagement(), databaseHealth = checkDatabase, monitoring = createMonitoring() } = {}) {
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '256kb' }));
@@ -30,6 +31,9 @@ app.get('/api/v1/jobs/:jobId', async (req, res) => {
   res.json({ success: true, data: job });
 });
 const scope = (req) => text(req.get('X-Client-ID'), 'X-Client-ID', 64);
+app.get('/api/v1/jobs', async (req, res) => res.json({ success: true, data: await jobs.list(scope(req), req.query) }));
+app.get('/api/v1/jobs/:jobId/details', async (req, res) => res.json({ success: true, data: await jobs.details(scope(req), uuid(req.params.jobId)) }));
+app.get('/api/v1/monitoring/overview', async (req, res) => res.json({ success: true, data: await monitoring(scope(req)) }));
 for (const [method, path, action] of [
   ['post', '/api/v1/jobs/:jobId/cancel', (req) => management.cancel(scope(req), uuid(req.params.jobId))],
   ['patch', '/api/v1/jobs/:jobId/schedule', (req) => management.reschedule(scope(req), uuid(req.params.jobId), req.body)],

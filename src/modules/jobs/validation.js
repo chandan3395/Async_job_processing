@@ -23,9 +23,10 @@ export function canonical(value) {
 }
 export const fingerprint = (value) => createHash('sha256').update(canonical(value)).digest('hex');
 
-export function validateSubmission(body) {
+export function validateSubmission(body, env = process.env) {
   if (!object(body)) invalid('Request must be a JSON object');
-  if (Object.keys(body).some((key) => !['type', 'payload', 'priority', 'scheduledAt'].includes(key))) invalid('Unknown request field');
+  if (Object.keys(body).some((key) => !['type', 'payload', 'priority', 'scheduledAt', 'simulation'].includes(key))) invalid('Unknown request field');
+  if (body.simulation !== undefined && (env.DEMO_SIMULATION !== 'true' || !['success','retry','permanent'].includes(body.simulation))) invalid('Invalid simulation scenario');
   const type = typeof body.type === 'string' ? body.type.toLowerCase() : '';
   if (!['email', 'report', 'webhook'].includes(type)) invalid('type must be email, report or webhook');
   if (!object(body.payload)) invalid('payload must be an object');
@@ -55,5 +56,5 @@ export function validateSubmission(body) {
     if (typeof body.scheduledAt !== 'string' || !/^\d{4}-\d\d-\d\dT.*(?:Z|[+-]\d\d:\d\d)$/.test(body.scheduledAt) || !Number.isFinite(Date.parse(body.scheduledAt))) invalid('Invalid scheduledAt');
     scheduledAt = new Date(body.scheduledAt).toISOString();
   }
-  return { type, payload, priority, scheduledAt };
+  return { type, payload: env.DEMO_SIMULATION === 'true' ? { ...payload, _simulation: body.simulation || 'success' } : payload, priority, scheduledAt };
 }

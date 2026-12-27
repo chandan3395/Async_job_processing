@@ -55,6 +55,22 @@ Replay requires `Idempotency-Key` and optional `{ "reason": "Provider recovered"
 
 Discard accepts optional `{ "reason": "No longer needed" }`, maximum 2000 characters, only for open entries. No records are deleted.
 
+## Explorer and monitoring
+
+All three routes require `X-Client-ID` and return `{success:true,data:...}`.
+
+- `GET /api/v1/jobs` accepts `limit` (1–100), `cursor`, `type`, `status` and exact UUID `jobId`. Returns `entries` with job summaries, original-run attempt count, maximum attempts and summed attempt duration in milliseconds, plus `pagination` with `limit`, `hasMore` and `nextCursor`.
+- `GET /api/v1/jobs/:jobId/details` returns the job summary, payload, `maxAttempts`, and recent `attempts`, `history`, `operations` and `replays`. Each collection is limited to 100 rows, ordered newest first. History and operation fields use PostgreSQL column names. Replay runs are included and distinguished by replay ID.
+- `GET /api/v1/monitoring/overview` returns client-scoped `total`, `counts`, `dlq`, and `lastMinute` metrics. Throughput counts original jobs completed or failed in the last minute. Rates are fractions from 0 to 1, or null with no finishes. Average duration is per finished original-run attempt. `queues` and `workers` describe the whole Redis namespace, with `queueScope: "global"`. Worker availability reflects heartbeat scanning and may be unknown.
+
+## Demo simulation
+
+Set `DEMO_SIMULATION=true` on the API and all workers for the demo deployment. Workers then use synthetic providers for email, reports and webhooks. No provider requests or artifacts are produced by those adapters. Leave this setting disabled for normal processing.
+
+Submission accepts an optional top-level `simulation` value of `success`, `retry` or `permanent` in demo mode. The default is success. Retry fails the first attempt and succeeds on the next. Permanent failure enters the DLQ immediately. A replay simulates provider recovery and succeeds in its new run. Demo admission permits up to 200 new jobs per type per rolling minute across client scopes; duplicate requests do not consume that allowance.
+
+Client IDs remain caller supplied. Scoping separates queries by the supplied ID but does not establish visitor identity. A publicly accessible deployment needs a way to assign and verify each visitor's scope before private job data can be considered isolated. Queue and worker statistics are shared across the namespace.
+
 ## Errors and health
 
 400 invalid input/identifier/JSON; 404 absent or differently scoped record; 409 identity/state conflict; 413 oversized JSON; 415 unsupported submission media type; 503 database/backpressure; 500 unexpected failure. Raw provider errors, credentials, SQL and stacks are not returned.

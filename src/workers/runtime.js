@@ -34,7 +34,7 @@ export function createProcessor({ type, execution = createExecution(), adapter =
     }, Math.max(250, Math.floor(execution.leaseMs / 3)));
     let result, failure;
     try {
-      result = await adapter.execute(context.job.payload, { key: context.operation.provider_idempotency_key, signal: controller.signal });
+      result = await adapter.execute(context.job.payload, { key: context.operation.provider_idempotency_key, signal: controller.signal, attemptNumber: context.attempt?.attempt_number, replayId: context.replay?.id });
     } catch (error) {
       failure = error instanceof ProcessingError ? error : new ProcessingError('Provider operation failed or timed out', { code: 'PROVIDER_UNAVAILABLE' });
     } finally {

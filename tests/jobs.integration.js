@@ -8,6 +8,7 @@ import { createApp } from '../src/api/app.js';
 import { createJobService } from '../src/modules/jobs/service.js';
 import { createPublisher } from '../src/publisher/publisher.js';
 import { createManagement } from '../src/modules/jobs/management.js';
+import { createMonitoring } from '../src/modules/jobs/monitoring.js';
 
 const name = `jobs_test_${randomUUID().replaceAll('-', '')}`;
 let database, server, base, created;
@@ -30,6 +31,29 @@ async function submit(key, input = body, client = 'client') {
   const response = await fetch(`${base}/api/v1/jobs`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Client-ID': client, 'Idempotency-Key': key }, body: JSON.stringify(input) });
   return { status: response.status, body: await response.json() };
 }
+
+test('explorer paginates scoped jobs and returns bounded execution details', async () => {
+  const client = `explorer-${randomUUID()}`;
+  const first = await submit(randomUUID(), body, client);
+  const second = await submit(randomUUID(), body, client);
+  await submit(randomUUID(), body, 'other');
+  const headers = { 'X-Client-ID': client };
+  const page = await (await fetch(`${base}/api/v1/jobs?limit=1&type=email&status=queued`, { headers })).json();
+  expect(page.data.entries).toHaveLength(1);
+  expect(page.data.pagination.hasMore).toBe(true);
+  const next = await (await fetch(`${base}/api/v1/jobs?limit=1&cursor=${page.data.pagination.nextCursor}`, { headers })).json();
+  expect(new Set([page.data.entries[0].jobId, next.data.entries[0].jobId])).toEqual(new Set([first.body.data.jobId, second.body.data.jobId]));
+  const id = first.body.data.jobId;
+  const search = await (await fetch(`${base}/api/v1/jobs?jobId=${id}`, { headers })).json();
+  expect(search.data.entries[0].jobId).toBe(id);
+  const details = await (await fetch(`${base}/api/v1/jobs/${id}/details`, { headers })).json();
+  expect(details.data.history).toHaveLength(1);
+  expect(details.data.attempts).toEqual([]);
+  expect((await fetch(`${base}/api/v1/jobs/${id}/details`, { headers: { 'X-Client-ID': 'other' } })).status).toBe(404);
+  expect((await fetch(`${base}/api/v1/jobs?cursor=bad`, { headers })).status).toBe(400);
+  const overview = createMonitoring({ database, queueManager: { health: async () => ({}) }, redis: () => ({ scan: async () => ['0', []] }) });
+  expect(await overview(client)).toMatchObject({ total: 2, counts: { queued: 2 }, dlq: { open: 0 }, workers: { available: true } });
+});
 test('concurrent submission commits exactly one job, key, outbox and initial history without Redis', async () => {
   const key = randomUUID();
   const results = await Promise.all(Array.from({ length: 12 }, () => submit(key)));
