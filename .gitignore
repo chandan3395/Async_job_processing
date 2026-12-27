@@ -10,3 +10,6 @@ coverage/
 Thumbs.db
 .idea/
 .vscode/
+frontend/.env
+frontend/.env.local
+frontend/dist/

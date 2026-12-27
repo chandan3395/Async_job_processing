@@ -15,8 +15,12 @@ test('simulation scenarios are opt in and affect the fingerprinted payload', () 
 test.each(['email','report','webhook'])('%s sandbox never calls its external provider', async (type) => {
   const adapter = createAdapter(type, env);
   expect(adapter.provider).toBe(`${type}-sandbox`);
+  await expect(adapter.execute({ _simulation: 'success' }, context)).resolves.toEqual({
+    reference: 'sandbox-run-test', metadata: { simulated: true },
+  });
   await expect(adapter.execute({ _simulation: 'retry' }, { ...context, attemptNumber: 1 })).rejects.toMatchObject({ permanent: false });
   await expect(adapter.execute({ _simulation: 'retry' }, { ...context, attemptNumber: 2 })).resolves.toMatchObject({ metadata: { simulated: true } });
   await expect(adapter.execute({ _simulation: 'permanent' }, context)).rejects.toMatchObject({ permanent: true });
   await expect(adapter.execute({ _simulation: 'permanent' }, { ...context, replayId: 'replay' })).resolves.toMatchObject({ reference: 'sandbox-run-test' });
+  await expect(adapter.execute({ _simulation: 'retry' }, { ...context, attemptNumber: 1, replayId: 'replay' })).resolves.toMatchObject({ metadata: { simulated: true } });
 });
