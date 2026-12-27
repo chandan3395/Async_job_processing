@@ -1,5 +1,5 @@
 export class ApiError extends Error {
-  constructor(message: string, public readonly status: number | null) {
+  constructor(message: string, public readonly status: number | null, public readonly retryAfterMs = 0) {
     super(message);
     this.name = 'ApiError';
   }
@@ -24,7 +24,9 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   catch { throw new ApiError(response.ok ? 'Invalid JSON response.' : `Request failed (${response.status}).`, response.status); }
   if (!response.ok) {
     const body = data as { error?: { message?: string } } | null;
-    throw new ApiError(body?.error?.message || `Request failed (${response.status}).`, response.status);
+    const retry = response.headers.get('Retry-After');
+    const retryAfterMs = retry ? Math.max(0, /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry) - Date.now()) || 0 : 0;
+    throw new ApiError(body?.error?.message || `Request failed (${response.status}).`, response.status, retryAfterMs);
   }
   return data as T;
 }
