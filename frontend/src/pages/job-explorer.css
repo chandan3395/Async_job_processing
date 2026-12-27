@@ -1,0 +1,76 @@
+.job-explorer { display: grid; gap: 14px; container-type: inline-size; }
+.explorer-toolbar { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
+.explorer-scope, .explorer-search { display: flex; align-items: end; gap: 8px; }
+.explorer-scope .field { width: min(350px, 55vw); }
+.explorer-metrics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.explorer-metric { display: flex; align-items: center; gap: 10px; padding: 15px 11px; min-width: 0; }
+.explorer-metric-icon { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; }
+.explorer-metric-icon.purple { color: var(--accent-light); background: #332154; }
+.explorer-metric-icon.green { color: var(--success); background: #153b2e; }
+.explorer-metric-icon.red { color: var(--failure); background: #43202c; }
+.explorer-metric-icon.amber { color: var(--warning); background: #3b2e19; }
+.explorer-metric > div { display: grid; gap: 3px; }
+.explorer-metric > div span, .explorer-note { color: var(--muted); font-size: 12px; }
+.explorer-metric strong { font-size: clamp(17px, 1.6cqw, 25px); letter-spacing: -.05em; }
+.explorer-note { display: flex; align-items: center; gap: 6px; line-height: 1.5; }
+.explorer-columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(290px, 1fr); gap: 14px; align-items: start; }
+.explorer-list, .explorer-detail { min-width: 0; overflow: hidden; }
+.explorer-heading { display: flex; align-items: center; gap: 9px; color: var(--accent-light); }
+.explorer-heading h2 { color: var(--text); font-size: 19px; letter-spacing: -.035em; }
+.explorer-list > .explorer-heading { padding: 18px 16px 0; }
+.explorer-filters { display: grid; grid-template-columns: minmax(85px, 1fr) minmax(90px, 1fr) minmax(120px, 1.4fr); gap: 8px; padding: 15px 16px; align-items: end; }
+.explorer-filters .field { min-width: 0; }
+.explorer-filters .field input, .explorer-filters .field select { min-width: 0; padding: 9px 8px; font-size: 12px; }
+.explorer-search .field { flex: 1; }
+.explorer-search .button { padding: 9px; }
+.explorer-clear { color: var(--accent-light); border: 0; background: transparent; padding: 8px 0; font-size: 12px; }
+.explorer-table { font-size: 12px; white-space: nowrap; }
+.explorer-table th, .explorer-table td { padding: 11px 9px; }
+.explorer-table th:first-child, .explorer-table td:first-child { padding-left: 16px; }
+.explorer-table td small { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; }
+.explorer-table tr.is-selected td { background: #30224e; }
+.explorer-id-button { color: var(--text); border: 0; background: transparent; padding: 3px 0; font-weight: 650; text-align: left; }
+.explorer-id-button:hover { color: var(--accent-light); text-decoration: underline; }
+.explorer-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 7px; padding: 14px 16px; }
+.explorer-pagination > span { margin-right: auto; font-size: 12px; color: var(--muted); }
+.explorer-pagination .button { padding: 6px 9px; font-size: 12px; }
+.explorer-detail-top, .explorer-history { padding: 16px; }
+.explorer-detail-top .badge { margin-left: auto; }
+.explorer-job-id { margin: 15px 0; display: grid; gap: 5px; }
+.explorer-job-id span, .explorer-facts dt, .explorer-record dt { color: var(--muted); font-size: 12px; }
+.explorer-job-id strong, .explorer-facts dd, .explorer-record dd { overflow-wrap: anywhere; font-size: 12px; }
+.explorer-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px 9px; margin: 0; }
+.explorer-facts div { display: grid; align-content: start; gap: 4px; }
+.explorer-facts dd, .explorer-record dd { margin: 0; }
+.explorer-payload { margin-top: 14px; font-size: 12px; color: var(--muted); }
+.explorer-payload summary { cursor: pointer; color: var(--accent-light); }
+.explorer-payload pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; background: var(--bg); padding: 10px; border-radius: 8px; }
+.explorer-history { border-top: 1px solid var(--border); }
+.explorer-tabs { display: flex; flex-wrap: wrap; background: var(--panel-raised); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 3px; }
+.explorer-tabs button { flex: 1; border: 0; background: transparent; color: var(--muted); font-size: 11px; font-weight: 650; padding: 8px 5px; border-radius: 6px; white-space: nowrap; }
+.explorer-tabs button[aria-pressed="true"] { background: #6036bd; color: white; }
+.explorer-timeline { display: grid; gap: 10px; margin-top: 13px; }
+.explorer-record { border: 1px solid var(--border); border-left: 3px solid #7450ba; border-radius: 9px; background: var(--panel-raised); padding: 12px; }
+.explorer-record-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.explorer-record-title > span:last-child:not(.badge) { margin-left: auto; color: var(--muted); font-size: 11px; }
+.explorer-record p, .explorer-replays p { color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 6px; overflow-wrap: anywhere; }
+.explorer-record dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; margin: 10px 0 0; }
+.explorer-record .explorer-failure { color: var(--failure); }
+.explorer-replays { margin-top: 12px; }
+.explorer-replays h3 { font-size: 14px; }
+.explorer-history > .explorer-note { margin-top: 12px; font-size: 11px; }
+@container (max-width: 940px) {
+  .explorer-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 850px) {
+  .explorer-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 560px) {
+  .explorer-toolbar { align-items: stretch; flex-wrap: wrap; }
+  .explorer-scope { flex: 1; }
+  .explorer-scope .field { width: auto; flex: 1; }
+  .explorer-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .explorer-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .explorer-search { grid-column: 1 / -1; }
+  .explorer-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
