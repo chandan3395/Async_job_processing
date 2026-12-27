@@ -1,35 +1,36 @@
 # Async Job Processing & Notification Engine
 
-A backend-only service for asynchronous email, CSV report and webhook jobs. Includes durable acceptance, transactional outbox, three BullMQ queues, independent workers, retries, operation leases/fencing, DLQ/replay, scheduling and recovery tooling.
+A service for asynchronous email, CSV report and webhook jobs. Includes durable acceptance, transactional outbox, three BullMQ queues, independent workers, retries, operation leases/fencing, DLQ/replay, scheduling and recovery tooling.
 
 Node.js 24+, JavaScript ES Modules, Express, PostgreSQL, Redis, BullMQ, Jest and Docker Compose. PostgreSQL owns durable records; Redis owns operational queue state. Processing is at least once.
 
 ## Local setup
 
-Run `npm ci`, copy `.env.example` to an ignored `.env`, and adjust the configuration. This workspace uses `POSTGRES_PORT=15432` and `REDIS_PORT=16379` because default ports were unavailable. Example credentials are local placeholders; changing Compose variables does not change credentials in an existing PostgreSQL volume.
+From the repository root, run `npm --prefix backend ci` and `npm --prefix frontend ci`. Copy `backend/.env.example` to an ignored root `.env` only if one does not already exist, and adjust the configuration. This workspace uses `POSTGRES_PORT=15432` and `REDIS_PORT=16379` because default ports were unavailable. Example credentials are local placeholders; changing Compose variables does not change credentials in an existing PostgreSQL volume.
 
 ```sh
 docker compose up -d --wait
-npm run db:migrate
-npm start
+npm --prefix backend run db:migrate
+npm --prefix backend start
 ```
 
 Start each independently in another terminal:
 
 ```sh
-npm run start:publisher
-npm run start:worker:email
-npm run start:worker:report
-npm run start:worker:webhook
+npm --prefix backend run start:publisher
+npm --prefix backend run start:worker:email
+npm --prefix backend run start:worker:report
+npm --prefix backend run start:worker:webhook
 ```
 
-All five processes stay running. API startup and durable acceptance do not require Redis. `/health/live` (also `/health`) checks liveness; `/health/ready` checks PostgreSQL. Migrations run explicitly, never on API startup.
+The commands above are run separately from the repository root. The backend scripts load the root `.env` when present. Start the frontend with `npm --prefix frontend run dev`. All five backend processes stay running. API startup and durable acceptance do not require Redis. `/health/live` (also `/health`) checks liveness; `/health/ready` checks PostgreSQL. Migrations run explicitly, never on API startup.
 
 Without creating `.env`, use Node's `--env-file=.env.example` flag with the corresponding entry point. Existing environment variables override values from that file. For example in PowerShell:
 
 ```powershell
 $env:POSTGRES_PORT='15432'
 $env:REDIS_PORT='16379'
+Set-Location backend
 node --env-file=.env.example src/database/migrate-cli.js
 node --env-file=.env.example src/api/server.js
 ```
@@ -65,23 +66,24 @@ Default email mode is **local simulation**: writes `var/artifacts/run-<id>.email
 
 | Directory | Responsibility |
 | --- | --- |
-| `src/api` | Routes and API process lifecycle |
-| `src/database` | Pool, transactions, migrations, health and cleanup |
-| `src/queue` | Redis manager, three queues and shutdown |
-| `src/publisher` | Leased outbox and explicit reconciliation |
-| `src/workers` | Independent entry points, execution attempts and fenced operations |
-| `src/modules/jobs` | Submission, idempotency, scheduling, DLQ and replay |
-| `src/modules/email`, `report`, `webhook` | Workload processors |
-| `src/shared` | Configuration, provider HTTP protections, artifacts and cleanup |
-| `tests` | Unit/API, database, Redis, pipeline and worker-crash tests |
-| `scripts` | Repeatable local benchmark |
+| `backend/src/api` | Routes and API process lifecycle |
+| `backend/src/database` | Pool, transactions, migrations, health and cleanup |
+| `backend/src/queue` | Redis manager, three queues and shutdown |
+| `backend/src/publisher` | Leased outbox and explicit reconciliation |
+| `backend/src/workers` | Independent entry points, execution attempts and fenced operations |
+| `backend/src/modules/jobs` | Submission, idempotency, scheduling, DLQ and replay |
+| `backend/src/modules/email`, `report`, `webhook` | Workload processors |
+| `backend/src/shared` | Configuration, provider HTTP protections, artifacts and cleanup |
+| `backend/tests` | Unit/API, database, Redis, pipeline and worker-crash tests |
+| `backend/scripts` | Repeatable local benchmark |
+| `frontend` | React and Vite application, shared UI and API client |
 | `docs` | API, architecture, recovery and measured results |
 
-See [architecture](docs/ARCHITECTURE.md), [schema](src/database/SCHEMA.md), [progress](PROJECT_PROGRESS.md) and [checkpoint](IMPLEMENTATION_PLAN.md).
+See [architecture](docs/ARCHITECTURE.md), [schema](backend/src/database/SCHEMA.md), [progress](PROJECT_PROGRESS.md) and [checkpoint](IMPLEMENTATION_PLAN.md).
 
 ## Configuration
 
-`.env.example` lists every variable. Pools are lazy and per process. Redis producer requests have finite retries; workers use unlimited connection retries with no restrictive command timeout. Queue objects close before shared connections.
+`backend/.env.example` lists every variable. Pools are lazy and per process. Redis producer requests have finite retries; workers use unlimited connection retries with no restrictive command timeout. Queue objects close before shared connections.
 
 | Settings | Defaults / behavior |
 | --- | --- |
@@ -108,18 +110,18 @@ Redis Compose enables AOF/everysec/noeviction, with unauthenticated localhost bi
 ## Validation and operations
 
 ```sh
-npm test
-npm run test:db
-npm run test:redis
-npm run test:queues
-npm run test:integration
-npm run db:check
-npm run redis:check
-npm run health:check
-npm run db:cleanup
-npm run jobs:reconcile
-npm run jobs:reconcile -- --apply
-npm run benchmark
+npm --prefix backend test
+npm --prefix backend run test:db
+npm --prefix backend run test:redis
+npm --prefix backend run test:queues
+npm --prefix backend run test:integration
+npm --prefix backend run db:check
+npm --prefix backend run redis:check
+npm --prefix backend run health:check
+npm --prefix backend run db:cleanup
+npm --prefix backend run jobs:reconcile
+npm --prefix backend run jobs:reconcile -- --apply
+npm --prefix backend run benchmark
 ```
 
 Unit tests need no external services; provider tests create local HTTP servers. Integration tests require PostgreSQL with CREATEDB permission and Redis. They create disposable databases/unique Redis prefixes and remove their own fixtures. The crash test kills only its own child worker. Tests send no actual email or external provider requests. Jest's ESM warning is expected.

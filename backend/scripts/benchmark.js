@@ -67,7 +67,7 @@ try {
     }
   }
   const report = { measuredAt: new Date().toISOString(), node: process.version, platform: platform(), logicalCpus: cpus().length, workload: '100 email jobs per run; local HTTP API, Docker PostgreSQL/Redis, simulated 5ms provider; no actual delivery; single publisher; includes submission and durable writes; not production capacity', results };
-  await mkdir('docs', { recursive: true }); await writeFile('docs/BENCHMARK_RESULTS.json', `${JSON.stringify(report, null, 2)}\n`);
+  await mkdir(new URL('../../docs/', import.meta.url), { recursive: true }); await writeFile(new URL('../../docs/BENCHMARK_RESULTS.json', import.meta.url), `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report, null, 2));
 } finally {
   await closeRedis();

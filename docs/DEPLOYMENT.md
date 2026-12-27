@@ -18,9 +18,9 @@ The existing Compose overlay is for the bundled local PostgreSQL and Redis: it o
 ## Release sequence after authorization
 
 1. Confirm remote destination, provider contract and approved test recipient; keep credentials outside source control.
-2. Run npm ci, npm test and the integration suite against disposable local test databases/Redis prefixes. Integration tests need CREATEDB and must not use a production database role.
-3. Run db:migrate against the deployment database. There are three migrations; the newest retry timestamp is required before starting this source version. Repeated runs skip applied migrations.
-4. Start the API, publisher and three workers with the deployment configuration. Validate db:check, redis:check and health:check. Verify the API readiness endpoint independently.
+2. Run npm --prefix backend ci, npm --prefix backend test and npm --prefix backend run test:integration against disposable local test databases/Redis prefixes. Integration tests need CREATEDB and must not use a production database role.
+3. Run npm --prefix backend run db:migrate against the deployment database. There are three migrations; the newest retry timestamp is required before starting this source version. Repeated runs skip applied migrations.
+4. Start the API, publisher and three workers with the deployment configuration. Validate npm --prefix backend run db:check, npm --prefix backend run redis:check and npm --prefix backend run health:check. Verify the API readiness endpoint independently.
 5. Submit an approved test email and webhook; record provider acceptance separately from actual delivery. Repeat the same submission key and check that it returns the same job. Verify that remote TLS/authentication failures fail closed.
 6. Push the local commit to the approved repository, then inspect the resulting GitHub Actions run. Do not report CI success until a completed remote run is observed.
 

@@ -1,9 +1,10 @@
 x-runtime: &runtime
-  build: .
+  build:
+    context: ./backend
   image: async-job-engine:local
   init: true
   env_file:
-    - path: .env.example
+    - path: ./backend/.env.example
     - path: .env
       required: false
   environment:

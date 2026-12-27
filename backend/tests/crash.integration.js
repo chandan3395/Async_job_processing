@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from '@jest/globals';
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -46,7 +47,7 @@ test('a killed worker is recovered after lock/lease expiry and reuses provider i
   const jobs = createJobService(database);
   const job = (await jobs.submit('crash-test', randomUUID(), { type: 'email', payload: { to: 'test@example.test', subject: 'crash', text: 'test' }, priority: 5, scheduledAt: null })).job;
   const accepted = new Promise((resolve) => { firstRequest = resolve; });
-  child = spawn(process.execPath, ['src/workers/email.js'], { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  child = spawn(process.execPath, [fileURLToPath(new URL('../src/workers/email.js', import.meta.url))], { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   let diagnostics = '';
   child.stdout.on('data', (data) => { diagnostics += data; }); child.stderr.on('data', (data) => { diagnostics += data; });
   await queues.add('email', { jobId: job.jobId }, { jobId: `crash-${job.jobId}` });

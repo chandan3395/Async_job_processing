@@ -75,4 +75,4 @@ Client IDs remain caller supplied. Scoping separates queries by the supplied ID 
 
 400 invalid input/identifier/JSON; 404 absent or differently scoped record; 409 identity/state conflict; 413 oversized JSON; 415 unsupported submission media type; 503 database/backpressure; 500 unexpected failure. Raw provider errors, credentials, SQL and stacks are not returned.
 
-Liveness ignores dependencies. Readiness requires PostgreSQL only. Use `npm run health:check` for independent Redis, queue and worker-heartbeat information.
+Liveness ignores dependencies. Readiness requires PostgreSQL only. Use `npm --prefix backend run health:check` for independent Redis, queue and worker-heartbeat information.
