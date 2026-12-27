@@ -1,0 +1,16 @@
+# Apply after compose.app.yaml to guarantee synthetic provider execution.
+x-demo: &demo
+  environment:
+    DEMO_SIMULATION: "true"
+
+services:
+  api:
+    <<: *demo
+  publisher:
+    <<: *demo
+  email-worker:
+    <<: *demo
+  report-worker:
+    <<: *demo
+  webhook-worker:
+    <<: *demo

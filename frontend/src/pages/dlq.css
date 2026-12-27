@@ -1,0 +1,46 @@
+.dlq-page { display: grid; gap: 14px; container-type: inline-size; }
+.dlq-toolbar, .dlq-toolbar form, .dlq-paging, .dlq-actions { display: flex; align-items: end; gap: 9px; }
+.dlq-toolbar { justify-content: space-between; }
+.dlq-toolbar form .field { width: min(340px, 55vw); }
+.dlq-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.dlq-metric { display: flex; align-items: center; gap: 12px; padding: 16px; }
+.dlq-metric > svg { color: var(--accent-light); background: #332154; box-sizing: content-box; padding: 10px; border-radius: 50%; }
+.dlq-metric div { display: grid; gap: 3px; }
+.dlq-metric span, .dlq-note, .dlq-detail dt, .dlq-paging span { font-size: 12px; color: var(--muted); }
+.dlq-metric strong { font-size: 24px; letter-spacing: -.04em; }
+.dlq-columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 15px; align-items: start; }
+.dlq-list, .dlq-detail { min-width: 0; overflow: hidden; }
+.dlq-list h2, .dlq-detail h2 { display: flex; align-items: center; gap: 8px; font-size: 19px; letter-spacing: -.035em; }
+.dlq-list h2 > svg, .dlq-detail h2 > svg { color: var(--accent-light); }
+.dlq-list h2 { padding: 18px 16px 0; }
+.dlq-filters { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 9px; padding: 16px; }
+.dlq-filters .field { min-width: 0; }
+.dlq-filters input, .dlq-filters select { padding: 9px; font-size: 12px; }
+.dlq-table { font-size: 12px; }
+.dlq-table td, .dlq-table th { padding: 11px 9px; }
+.dlq-table button { background: transparent; color: var(--text); font-weight: 650; border: 0; padding: 0; }
+.dlq-table button:hover { color: var(--accent-light); text-decoration: underline; }
+.dlq-table small { display: block; margin-top: 4px; color: var(--muted); }
+.dlq-table .chosen td { background: #30224e; }
+.dlq-paging { align-items: center; padding: 14px 16px; }
+.dlq-paging span { margin-right: auto; }
+.dlq-paging .button { padding: 6px 9px; font-size: 12px; }
+.dlq-detail { padding: 17px; }
+.dlq-detail h2 .badge { margin-left: auto; }
+.dlq-detail dl { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 13px; margin: 17px 0; }
+.dlq-detail dd { margin: 4px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+.dlq-detail h3 { font-size: 15px; margin: 16px 0 8px; }
+.dlq-record { background: var(--panel-raised); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: 10px; margin: 7px 0; font-size: 13px; }
+.dlq-record p { color: var(--muted); font-size: 12px; margin-top: 5px; overflow-wrap: anywhere; }
+.dlq-actions { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 16px; }
+.dlq-actions .button { flex: 1; }
+.dlq-result { padding: 12px; border: 1px solid #25744f; border-radius: 9px; color: var(--success); overflow-wrap: anywhere; font-size: 12px; }
+@container (max-width: 850px) {
+  .dlq-columns { grid-template-columns: minmax(0,1fr); }
+}
+@container (max-width: 600px) {
+  .dlq-metrics, .dlq-filters { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .dlq-filters .field:last-child { grid-column: 1 / -1; }
+  .dlq-metric { padding: 10px; gap: 8px; }
+  .dlq-toolbar { flex-wrap: wrap; }
+}

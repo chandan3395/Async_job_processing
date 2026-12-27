@@ -1,5 +1,25 @@
 # Async Job Processing & Notification Engine
 
+## Local frontend demonstration
+
+From the repository root, start the backend with the demo overlay. It forces
+synthetic email, report and webhook providers for the application processes.
+The root `.env` remains unchanged.
+
+```powershell
+docker compose -f compose.yaml -f compose.app.yaml -f compose.demo.yaml up -d --build --wait
+if (!(Test-Path frontend/.env)) { Copy-Item frontend/.env.example frontend/.env }
+npm --prefix frontend ci
+# Match this to the host PORT in the root .env if it differs from 3000.
+$env:API_PROXY_TARGET = 'http://localhost:3000'
+npm --prefix frontend run dev
+```
+
+The Vite proxy uses `VITE_API_BASE_URL=/backend` from `frontend/.env`.
+The frontend runs in a separate terminal process. To stop the demo while
+preserving volumes, run `docker compose -f compose.yaml -f compose.app.yaml -f compose.demo.yaml stop`.
+Use the same Compose files when inspecting or stopping the demo.
+
 A service for asynchronous email, CSV report and webhook jobs. Includes durable acceptance, transactional outbox, three BullMQ queues, independent workers, retries, operation leases/fencing, DLQ/replay, scheduling and recovery tooling.
 
 Node.js 24+, JavaScript ES Modules, Express, PostgreSQL, Redis, BullMQ, Jest and Docker Compose. PostgreSQL owns durable records; Redis owns operational queue state. Processing is at least once.

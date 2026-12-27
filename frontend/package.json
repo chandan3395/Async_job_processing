@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "node --test tests/workload.test.mjs tests/job-explorer.test.mjs",
+    "test": "node --test tests/workload.test.mjs tests/job-explorer.test.mjs tests/dlq.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
