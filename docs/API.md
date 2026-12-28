@@ -5,7 +5,10 @@ Base URL: `http://localhost:3000`. Job/DLQ requests require `X-Client-ID` (1–6
 | Method | Path | Success |
 | --- | --- | --- |
 | POST | `/api/v1/jobs` | 202 new; 200 identical duplicate |
+| GET | `/api/v1/jobs` | 200 paginated jobs |
 | GET | `/api/v1/jobs/:jobId` | 200 summary |
+| GET | `/api/v1/jobs/:jobId/details` | 200 details and recent history |
+| GET | `/api/v1/monitoring/overview` | 200 monitoring overview |
 | POST | `/api/v1/jobs/:jobId/cancel` | 200 |
 | PATCH | `/api/v1/jobs/:jobId/schedule` | 200 |
 | GET | `/api/v1/dlq` | 200 paginated entries |
@@ -15,7 +18,7 @@ Base URL: `http://localhost:3000`. Job/DLQ requests require `X-Client-ID` (1–6
 | GET | `/health/live` | 200 |
 | GET | `/health/ready` | 200 PostgreSQL available; 503 otherwise |
 
-`/health` remains a liveness alias. There is no public execution-history endpoint or result/payload field in status responses.
+`/health` remains a liveness alias. The summary endpoint omits execution history and payload; use the details endpoint for those fields.
 
 ## Submission
 

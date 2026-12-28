@@ -10,9 +10,10 @@ flowchart LR
   Redis --> Report[Report worker]
   Redis --> Webhook[Webhook worker]
   Email & Report & Webhook --> PG
-  Email --> Provider[Email HTTP provider or local simulation]
+  Email --> Provider[Resend, HTTP gateway or local simulation]
   Report --> Files[CSV artifacts]
   Webhook --> Destination[Allowlisted HTTP destination]
+  Email & Report & Webhook --> Sandbox[Synthetic providers in demo mode]
 ```
 
 ## Submission and ownership
@@ -32,6 +33,11 @@ Dedicated workers consume `email`, `report` and `webhook` queues. PostgreSQL job
 An expired lease does not stop an old process or retract an HTTP request. Provider calls are outside transactions. Automatic retries reuse `run-<job-or-replay-UUID>` as provider idempotency identity; replay uses a new UUID. A provider must implement that key correctly to suppress duplicate external effects. Local email writes a simulated JSON artifact, reports write CSV with formula escaping, and local outputs use deterministic names plus temporary-file rename.
 
 This is **at-least-once processing**, never exactly once. PostgreSQL success and provider acceptance cannot be committed atomically. BullMQ IDs suppress repeat queue insertion only while the queue record remains retained. Retention defaults are 1 day/10,000 completed and 7 days/10,000 failed entries, cleaned lazily by BullMQ.
+
+Demo simulation selects synthetic adapters for email, reports and webhooks.
+Otherwise the email adapter supports local artifacts, a configurable HTTP gateway
+or Resend. Resend retains idempotency keys for 24 hours, so a later retry can
+duplicate delivery. Provider acceptance does not establish inbox delivery.
 
 ## Retry and replay
 
@@ -57,7 +63,7 @@ Infrastructure errors before a worker claim or during result persistence defer t
 
 ## Scope and operational limits
 
-One repository, five long-running Node processes, PostgreSQL and Redis. No authentication, UI, Kafka, Kubernetes, extra application tables or automatic destructive rollback. No dashboard or metrics service is required; the CLI exposes queue metrics. Authentication/authorization is deliberately absent: deploy only in a controlled environment. The Docker API binds localhost by default.
+One repository, five long-running backend Node processes, PostgreSQL, Redis and a React dashboard. No separate metrics service is required. The dashboard uses the HTTP API for job, DLQ and monitoring data, and the CLI also exposes queue metrics. Authentication/authorization is deliberately absent: deploy only in a controlled environment. The Docker API binds localhost by default.
 
 Email HTTP mode is a configurable JSON gateway contract, not a vendor-specific SDK. Its provider must accept `{to,subject,text}`, optional bearer token, and Idempotency-Key. Remote credentials/TLS and real delivery require deployment-specific validation. Webhooks require exact configured origins, HTTPS, public resolved addresses, pinned DNS and no redirects. A development-only opt-in permits local test servers. Provider configuration should remain stable for outstanding runs; changing providers mid-run can weaken external deduplication.
 

@@ -1,9 +1,68 @@
 # Async Job Processing & Notification Engine
 
+A service for asynchronous email, CSV report and webhook jobs, with a React
+dashboard for exploring the processing lifecycle. Clients can submit work and
+receive a job ID without waiting for the provider to finish. The service keeps
+durable records of acceptance, attempts and outcomes in PostgreSQL.
+
+The project demonstrates how to coordinate database writes with queue delivery,
+handle duplicate requests and transient failures, and inspect or replay terminal
+failures. Processing is **at least once**. Provider effects can be duplicated
+when a failure occurs between provider acceptance and recording the result.
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+  Client --> API[Express API]
+  API --> PG[(PostgreSQL: jobs and outbox)]
+  PG --> Publisher[Outbox publisher]
+  Publisher --> Redis[(Redis / BullMQ)]
+  Redis --> Email[Email worker]
+  Redis --> Report[Report worker]
+  Redis --> Webhook[Webhook worker]
+  Email & Report & Webhook --> Providers[Providers or simulators]
+  Email & Report & Webhook --> PG
+```
+
+The API commits the job and outbox event together. The publisher dispatches
+events to BullMQ, and workers record attempts and results in PostgreSQL.
+Transient failures can retry with backoff. Terminal failures create a durable
+DLQ entry, and replay creates a separate run with its own attempt history.
+See [architecture and recovery decisions](docs/ARCHITECTURE.md) for leases,
+fencing, scheduling and recovery limits.
+
+## Technology and capabilities
+
+- Node.js 24+, JavaScript ES modules and Express for the backend.
+- PostgreSQL for durable jobs, idempotency, outbox events and lifecycle history.
+- Redis and BullMQ for queues, delayed work and worker coordination.
+- React, TypeScript, Vite and React Router for the dashboard.
+- Jest for backend tests, Node's test runner for frontend logic and Docker Compose
+  for the local service stack.
+- Configurable worker concurrency and rate limits, bounded retries, operation
+  leases and fencing, scheduling, cancellation, DLQ discard and replay.
+- Local simulation, a configurable HTTP email provider and Resend are available.
+  Demo simulation uses synthetic providers for all three workload types.
+
+## Dashboard
+
+| Interface | What it demonstrates |
+| --- | --- |
+| Workload Generator | Submits bounded workloads and shows observed processing progress. |
+| Architecture Flow | Explains the components and the success, retry and DLQ paths. |
+| Job Explorer | Lists and filters jobs and displays attempts, status history and operations. |
+| Dead Letter Queue | Inspects failed runs and supports replay and discard. |
+
+The dashboard uses the backend API for operational data. Start it with the local
+demo stack below. See the [frontend guide](frontend/README.md) for Vite settings.
+
 ## Local frontend demonstration
 
 From the repository root, start the backend with the demo overlay. It forces
 synthetic email, report and webhook providers for the application processes.
+Use local database and Redis settings for this command. The migration service
+applies migrations to the configured database before application startup.
 The root `.env` remains unchanged.
 
 ```powershell
@@ -20,13 +79,14 @@ The frontend runs in a separate terminal process. To stop the demo while
 preserving volumes, run `docker compose -f compose.yaml -f compose.app.yaml -f compose.demo.yaml stop`.
 Use the same Compose files when inspecting or stopping the demo.
 
-A service for asynchronous email, CSV report and webhook jobs. Includes durable acceptance, transactional outbox, three BullMQ queues, independent workers, retries, operation leases/fencing, DLQ/replay, scheduling and recovery tooling.
-
-Node.js 24+, JavaScript ES Modules, Express, PostgreSQL, Redis, BullMQ, Jest and Docker Compose. PostgreSQL owns durable records; Redis owns operational queue state. Processing is at least once.
-
 ## Local setup
 
-From the repository root, run `npm --prefix backend ci` and `npm --prefix frontend ci`. Copy `backend/.env.example` to an ignored root `.env` only if one does not already exist, and adjust the configuration. This workspace uses `POSTGRES_PORT=15432` and `REDIS_PORT=16379` because default ports were unavailable. Example credentials are local placeholders; changing Compose variables does not change credentials in an existing PostgreSQL volume.
+For host-based development, install Node.js 24+ and Docker Desktop with Compose.
+From the repository root, run `npm --prefix backend ci` and `npm --prefix frontend ci`.
+Copy `backend/.env.example` to the ignored root `.env` only if it does not already
+exist. Use local PostgreSQL and Redis settings for the commands below. If host
+ports differ from the defaults, match the backend configuration to the published
+ports. Changing Compose variables does not change an existing database volume.
 
 ```sh
 docker compose up -d --wait
@@ -44,16 +104,6 @@ npm --prefix backend run start:worker:webhook
 ```
 
 The commands above are run separately from the repository root. The backend scripts load the root `.env` when present. Start the frontend with `npm --prefix frontend run dev`. All five backend processes stay running. API startup and durable acceptance do not require Redis. `/health/live` (also `/health`) checks liveness; `/health/ready` checks PostgreSQL. Migrations run explicitly, never on API startup.
-
-Without creating `.env`, use Node's `--env-file=.env.example` flag with the corresponding entry point. Existing environment variables override values from that file. For example in PowerShell:
-
-```powershell
-$env:POSTGRES_PORT='15432'
-$env:REDIS_PORT='16379'
-Set-Location backend
-node --env-file=.env.example src/database/migrate-cli.js
-node --env-file=.env.example src/api/server.js
-```
 
 ## Full Docker deployment
 
@@ -80,7 +130,7 @@ POST `/api/v1/jobs`, with `Content-Type: application/json`, `X-Client-ID: demo`,
 
 Returns 202 and a jobId. Repeat the same key/body for 200 with the existing job; change the body for 409. GET `/api/v1/jobs/<jobId>` with the same X-Client-ID to inspect status.
 
-Default email mode is **local simulation**: writes `var/artifacts/run-<id>.email.json`, sends no email. Reports write CSV. Webhooks require configured destinations. HTTP email mode requires a configured JSON gateway. For Resend, set `EMAIL_MODE=resend`, `RESEND_API_KEY` and `EMAIL_FROM` in your local environment. Use a verified sender for production. Resend retains idempotency keys for 24 hours, so retries outside that window can send duplicates. See [API contracts](docs/API.md) and [OpenAPI](docs/openapi.json).
+Default email mode is **local simulation**: writes `var/artifacts/run-<id>.email.json`, sends no email. Reports write CSV. Webhooks require configured destinations. HTTP email mode requires a configured JSON gateway. For Resend, set `EMAIL_MODE=resend`, `RESEND_API_KEY` and `EMAIL_FROM` in your local environment. Use a verified sender for production. Resend retains idempotency keys for 24 hours, so retries outside that window can send duplicates. See the [API guide](docs/API.md) for the current routes and the [OpenAPI file](docs/openapi.json) for a partial specification.
 
 ## Layout
 

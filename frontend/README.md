@@ -7,7 +7,7 @@ From the repository root in PowerShell:
 ```powershell
 Set-Location frontend
 npm ci
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 npm run dev
 ```
 
