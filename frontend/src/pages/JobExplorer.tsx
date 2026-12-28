@@ -4,7 +4,7 @@ import {
   Play, RefreshCw, Search, TriangleAlert, XCircle,
 } from 'lucide-react';
 import { getJobDetails, getJobs, jobStatuses, type JobDetails } from '../api/jobs';
-import { isJobId, type JobFilters } from '../api/jobQuery';
+import { isJobId } from '../api/jobQuery';
 import { getOverview } from '../api/workloads';
 import { Button, Dropdown, EmptyState, ErrorMessage, Input, Loading, Panel, StatusBadge } from '../components/ui';
 import './job-explorer.css';
@@ -128,7 +128,6 @@ function ExplorerData({ client, refresh }: { client: string; refresh: number }) 
   const [selected, setSelected] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const cursor = cursors[cursors.length - 1];
-  const filters: JobFilters = { type, status, jobId, cursor };
   const listKey = JSON.stringify([client, type, status, jobId, cursor]);
   const loadList = useCallback((signal: AbortSignal) => getJobs(client, { type, status, jobId, cursor }, signal), [client, type, status, jobId, cursor]);
   const loadOverview = useCallback((signal: AbortSignal) => getOverview(client, signal), [client]);

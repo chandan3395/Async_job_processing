@@ -1,6 +1,6 @@
 # Async Job Processing frontend
 
-The shared shell uses React, TypeScript, Vite and React Router. The four routes currently display placeholders.
+The frontend uses React, TypeScript, Vite and React Router. It includes the Workload Generator, Architecture Flow, Job Explorer and Dead Letter Queue.
 
 From the repository root in PowerShell:
 
@@ -17,7 +17,7 @@ Skip the copy command if you already have a frontend environment file. Open the 
 
 Run `npm run build` for TypeScript checks and the production bundle. Use `npm run preview` to preview the bundle locally. Vite's development proxy does not run in the production bundle.
 
-The API client lives in `src/api/client.ts`. The `useAsync` hook accepts a stable loading function and cancels requests when the component unmounts. Page features will be added in later phases.
+The shared API client lives in `src/api/client.ts`. The job and DLQ pages cancel pending reads when their scope or selection changes.
 
 ## Workload Generator
 
