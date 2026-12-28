@@ -1,0 +1,28 @@
+
+# Route all backend processes to the hosted Neon PostgreSQL database.
+x-neon-environment: &neon-environment
+  POSTGRES_HOST: ${POSTGRES_HOST}
+  POSTGRES_PORT: ${NEON_POSTGRES_PORT:-5432}
+  POSTGRES_DB: ${POSTGRES_DB}
+  POSTGRES_USER: ${POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  POSTGRES_TLS: "true"
+
+services:
+  migrate:
+    environment: *neon-environment
+
+  api:
+    environment: *neon-environment
+
+  publisher:
+    environment: *neon-environment
+
+  email-worker:
+    environment: *neon-environment
+
+  report-worker:
+    environment: *neon-environment
+
+  webhook-worker:
+    environment: *neon-environment

@@ -1,0 +1,24 @@
+
+# Route application services to hosted Upstash Redis.
+x-upstash-environment: &upstash-environment
+  REDIS_HOST: ${REDIS_HOST}
+  REDIS_PORT: ${REDIS_PORT:-6379}
+  REDIS_USERNAME: ${REDIS_USERNAME:-default}
+  REDIS_PASSWORD: ${REDIS_PASSWORD}
+  REDIS_TLS: "true"
+
+services:
+  api:
+    environment: *upstash-environment
+
+  publisher:
+    environment: *upstash-environment
+
+  email-worker:
+    environment: *upstash-environment
+
+  report-worker:
+    environment: *upstash-environment
+
+  webhook-worker:
+    environment: *upstash-environment
