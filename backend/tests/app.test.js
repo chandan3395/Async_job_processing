@@ -29,6 +29,57 @@ test('unimplemented routes return 404', async () => {
   expect(response.status).toBe(404);
 });
 
+async function withAppServer(options, run) {
+  const isolated = createApp(options);
+  let listener;
+  await new Promise((resolve) => { listener = isolated.listen(0, '127.0.0.1', resolve); });
+  const url = `http://127.0.0.1:${listener.address().port}`;
+  try { await run(url); }
+  finally { await new Promise((resolve) => listener.close(resolve)); }
+}
+
+test('configured exact frontend origin receives CORS permission', async () => {
+  const allowedOrigin = 'https://frontend.example.onrender.com';
+  await withAppServer({ env: { CORS_ALLOWED_ORIGINS: ` ${allowedOrigin} , https://another.example ` } }, async (url) => {
+    const response = await fetch(`${url}/health`, { headers: { Origin: allowedOrigin } });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('access-control-allow-origin')).toBe(allowedOrigin);
+    expect(response.headers.get('access-control-allow-credentials')).toBeNull();
+
+    const noOriginResponse = await fetch(`${url}/health`);
+    expect(noOriginResponse.status).toBe(200);
+    expect(noOriginResponse.headers.get('access-control-allow-origin')).toBeNull();
+  });
+});
+
+test('unapproved origin receives no CORS permission', async () => {
+  await withAppServer({ env: { CORS_ALLOWED_ORIGINS: 'https://frontend.example.onrender.com' } }, async (url) => {
+    const response = await fetch(`${url}/health`, { headers: { Origin: 'https://unapproved.example' } });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('access-control-allow-origin')).toBeNull();
+    expect(response.headers.get('access-control-allow-credentials')).toBeNull();
+  });
+});
+
+test('allowed CORS preflight advertises the configured methods and request headers', async () => {
+  const allowedOrigin = 'https://frontend.example.onrender.com';
+  await withAppServer({ env: { CORS_ALLOWED_ORIGINS: allowedOrigin } }, async (url) => {
+    const response = await fetch(`${url}/api/v1/jobs`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: allowedOrigin,
+        'Access-Control-Request-Method': 'PATCH',
+        'Access-Control-Request-Headers': 'Accept, Content-Type, X-Client-ID, Idempotency-Key',
+      },
+    });
+    expect(response.status).toBe(204);
+    expect(response.headers.get('access-control-allow-origin')).toBe(allowedOrigin);
+    expect(response.headers.get('access-control-allow-methods')).toBe('GET,POST,PATCH,OPTIONS');
+    expect(response.headers.get('access-control-allow-headers')).toBe('Accept,Content-Type,X-Client-ID,Idempotency-Key');
+    expect(response.headers.get('access-control-allow-credentials')).toBeNull();
+  });
+});
+
 test('database failure changes readiness and submission without changing liveness', async () => {
   const failure = Object.assign(new Error('Connection unavailable'), { code: 'ECONNREFUSED' });
   const isolated = createApp({ databaseHealth: async () => { throw failure; }, jobs: { submit: async () => { throw failure; } } });

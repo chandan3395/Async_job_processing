@@ -1,4 +1,5 @@
 import express from 'express';
+import cors from 'cors';
 import { createJobService } from '../modules/jobs/service.js';
 import { validateSubmission, text, uuid } from '../modules/jobs/validation.js';
 import { AppError } from '../shared/errors.js';
@@ -6,9 +7,21 @@ import { checkDatabase } from '../database/health.js';
 import { createManagement } from '../modules/jobs/management.js';
 import { createMonitoring } from '../modules/jobs/monitoring.js';
 
-export function createApp({ jobs = createJobService(), management = createManagement(), databaseHealth = checkDatabase, monitoring = createMonitoring() } = {}) {
+export function createApp({ jobs = createJobService(), management = createManagement(), databaseHealth = checkDatabase, monitoring = createMonitoring(), env = process.env } = {}) {
 const app = express();
 app.disable('x-powered-by');
+const allowedOrigins = new Set((env.CORS_ALLOWED_ORIGINS ?? '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean));
+app.use(cors({
+  origin(origin, callback) {
+    callback(null, !origin || allowedOrigins.has(origin));
+  },
+  methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Accept', 'Content-Type', 'X-Client-ID', 'Idempotency-Key'],
+  credentials: false,
+}));
 app.use(express.json({ limit: '256kb' }));
 
 // Liveness only: database and queue connectivity are deferred.
