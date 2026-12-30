@@ -7,4 +7,4 @@ RUN mkdir -p /app/var/artifacts && chown -R node:node /app/var
 ENV NODE_ENV=production
 USER node
 EXPOSE 3000
-CMD ["node", "src/api/server.js"]
+CMD ["node", "src/deploy/render-runner.js"]
